@@ -74,6 +74,20 @@ All 7 checkpoints (~20 GB total) download directly from public HuggingFace repos
 
 > **Hardware Target:** Designed for a single **16–24 GB CUDA GPU** (e.g., RTX 3090 / 4090 / 5090). `scripts/stage2_run_ensemble.py` explicitly flushes GPU VRAM (`POST /free`) between engines so all three run sequentially without OOM errors.
 
+### Model Checkpoints & Direct HuggingFace Links
+
+Binary `.safetensors` weights (**20.1 GB** total) are intentionally fetched from their upstream HuggingFace repositories rather than committed to Git (GitHub enforces a 100 MB per-file limit, and each upstream model retains its own license). Run [`scripts/download_models.py`](scripts/download_models.py) to fetch all 7 automatically, or download individual files directly:
+
+| Engine | Checkpoint File | Size | ComfyUI `models/` Subfolder | Direct Source |
+| :--- | :--- | ---: | :--- | :--- |
+| **Engine A** (Pixal3D) | `pixal3d_multiview_int8_convrot.safetensors` | 5.59 GB | `diffusion_models/` | [HuggingFace (Comfy-Org/Pixal3D)](https://huggingface.co/Comfy-Org/Pixal3D/resolve/main/diffusion_models/pixal3d_multiview_int8_convrot.safetensors) |
+| **Engine A** (Pixal3D) | `dino_v3_L_naf_fp32.safetensors` | 1.22 GB | `clip_vision/` | [HuggingFace (Comfy-Org/Pixal3D)](https://huggingface.co/Comfy-Org/Pixal3D/resolve/main/clip_vision/dino_v3_L_naf_fp32.safetensors) |
+| **Engine A** (Pixal3D) | `trellis_2_shape_vae_bf16.safetensors` | 1.10 GB | `vae/` | [HuggingFace (Comfy-Org/Pixal3D)](https://huggingface.co/Comfy-Org/Pixal3D/resolve/main/vae/trellis_2_shape_vae_bf16.safetensors) |
+| **Engine B** (Hi3D v1.0) | `hi3d_v1_int8.safetensors` | 4.32 GB | `checkpoints/` | [HuggingFace (Aero-Ex/ComfyUI-Hi3D)](https://huggingface.co/Aero-Ex/ComfyUI-Hi3D/resolve/main/checkpoints/hi3d_v1_int8.safetensors) |
+| **Engine B** (Hi3D v1.0) | `dinov2-large.safetensors` | 1.22 GB | `clip_vision/` | [HuggingFace (Aero-Ex/ComfyUI-Hi3D)](https://huggingface.co/Aero-Ex/ComfyUI-Hi3D/resolve/main/clip_vision/dinov2-large.safetensors) |
+| **Engine B** (Hi3D v1.0) | `clip-vit-large-patch14.safetensors` | 1.71 GB | `clip_vision/` | [HuggingFace (Aero-Ex/ComfyUI-Hi3D)](https://huggingface.co/Aero-Ex/ComfyUI-Hi3D/resolve/main/clip_vision/clip-vit-large-patch14.safetensors) |
+| **Engine C** (HY3D-2mv) | `hunyuan3d-dit-v2-mv-turbo_fp16.safetensors` | 4.93 GB | `checkpoints/` | [HuggingFace (Comfy-Org/Hunyuan-3D-2.0)](https://huggingface.co/Comfy-Org/Hunyuan-3D-2.0/resolve/main/split_files/hunyuan3d-dit-v2-mv-turbo_fp16.safetensors) |
+
 ---
 
 ## Quickstart
