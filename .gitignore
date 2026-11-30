@@ -1,0 +1,54 @@
+# Secrets & environment files (NEVER commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*token*
+*credentials*
+id_rsa*
+id_ed25519*
+
+# Python virtual environments & caches
+.venv/
+venv/
+env_cad/
+env_ai3d/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Multi-GB AI model weights & staging caches
+models/
+models_staging/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+*.stream
+
+# Generated CAD runs & large binary exports
+projects/*/runs/
+projects/*/release/
+outputs/
+*.glb
+*.gltf
+*.stl
+*.3mf
+*.step
+*.stp
+*.fcstd
+*.blend
+*.gcode
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

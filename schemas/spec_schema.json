@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/spec_schema.json",
+  "title": "Image-to-CAD Nominal Engineering Specification",
+  "type": "object",
+  "required": ["schema_version", "project", "geometry", "hardware", "verification"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "2.0" },
+    "project": {
+      "type": "object",
+      "required": ["name", "units", "domain"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "units": { "type": "string", "enum": ["mm"] },
+        "domain": {
+          "type": "string",
+          "enum": ["hybrid_sculpture_brep", "pure_brep", "organic_only"]
+        },
+        "description": { "type": "string" }
+      }
+    },
+    "datums": {
+      "type": "object",
+      "properties": {
+        "primary_plane_axis": { "type": "string", "enum": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"] },
+        "primary_plane_value_mm": { "type": "number" },
+        "flatness_max_mm": { "type": "number", "minimum": 0.001 },
+        "bilateral_symmetry": { "type": "boolean" },
+        "symmetry_axis": { "type": "string", "enum": ["X", "Y", "Z"] },
+        "max_mirror_hausdorff_mm": { "type": "number", "minimum": 0.005 }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "required": ["target_height_mm", "max_envelope_mm"],
+      "properties": {
+        "target_height_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "max_envelope_mm": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0 },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "min_strut_wall_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "max_internal_overhang_deg": { "type": "number", "minimum": 15, "maximum": 70 }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "mounting_plate": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "width_mm": { "type": "number", "exclusiveMinimum": 0 },
+            "height_mm": { "type": "number", "exclusiveMinimum": 0 },
+            "thickness_mm": { "type": "number", "exclusiveMinimum": 0 },
+            "corner_radius_mm": { "type": "number", "minimum": 0 },
+            "z_bottom_mm": { "type": "number" },
+            "bolt_pattern": {
+              "type": "object",
+              "properties": {
+                "count": { "type": "integer", "minimum": 0 },
+                "offset_x_mm": { "type": "number", "minimum": 0 },
+                "offset_y_mm": { "type": "number", "minimum": 0 },
+                "thru_diameter_mm": { "type": "number", "exclusiveMinimum": 0 },
+                "csk_diameter_mm": { "type": "number", "minimum": 0 },
+                "csk_angle_deg": { "type": "number", "minimum": 60, "maximum": 120 }
+              }
+            }
+          }
+        },
+        "standoff_boss": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "diameter_mm": { "type": "number", "exclusiveMinimum": 0 },
+            "height_mm": { "type": "number", "exclusiveMinimum": 0 },
+            "embed_mm": { "type": "number", "minimum": 0 }
+          }
+        },
+        "precision_pins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "diameter_mm", "length_mm", "origin_mm", "direction"],
+            "properties": {
+              "id": { "type": "string" },
+              "diameter_mm": { "type": "number", "exclusiveMinimum": 0 },
+              "length_mm": { "type": "number", "exclusiveMinimum": 0 },
+              "embed_mm": { "type": "number", "minimum": 0 },
+              "tip_chamfer_mm": { "type": "number", "minimum": 0 },
+              "solid_core_required": { "type": "boolean" },
+              "origin_mm": {
+                "type": "array",
+                "items": { "type": "number" },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "direction": {
+                "type": "array",
+                "items": { "type": "number" },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": ["require_watertight", "max_connected_components"],
+      "properties": {
+        "require_watertight": { "type": "boolean" },
+        "max_connected_components": { "type": "integer", "minimum": 1 },
+        "dimension_tol_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "min_silhouette_iou": { "type": "number", "minimum": 0, "maximum": 1 },
+        "min_aperture_iou": { "type": "number", "minimum": 0, "maximum": 1 },
+        "min_edge_f1": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

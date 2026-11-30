@@ -1,0 +1,15 @@
+# Process-Decoupled FDM Printer Profile Example
+# Applied ONLY during final manufacturing export — never hardcode shrinkage hacks in SPEC.yaml!
+profile_name: "generic_corexy_040_petgcf"
+material: "PETG-CF"
+nozzle_mm: 0.40
+extrusion_width_mm: 0.42
+layer_height_mm: 0.20
+bed_envelope_mm: [240.0, 240.0, 250.0]
+
+# Calibrate these values with `python scripts/make_fit_gauge.py` (12-minute coupon print)
+xy_shrinkage_pct: 0.20
+z_shrinkage_pct: 0.10
+hole_xy_compensation_mm: 0.12
+pin_xy_compensation_mm: -0.04
+bottom_elephant_foot_chamfer_mm: 0.40

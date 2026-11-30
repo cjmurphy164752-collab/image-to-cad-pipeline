@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/printer_profile_schema.json",
+  "title": "Process-Decoupled Additive Manufacturing Compensation Profile",
+  "type": "object",
+  "required": ["profile_name", "nozzle_mm", "extrusion_width_mm", "layer_height_mm", "bed_envelope_mm"],
+  "properties": {
+    "profile_name": { "type": "string", "minLength": 1 },
+    "material": { "type": "string" },
+    "nozzle_mm": { "type": "number", "exclusiveMinimum": 0 },
+    "extrusion_width_mm": { "type": "number", "exclusiveMinimum": 0 },
+    "layer_height_mm": { "type": "number", "exclusiveMinimum": 0 },
+    "bed_envelope_mm": {
+      "type": "array",
+      "items": { "type": "number", "exclusiveMinimum": 0 },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "xy_shrinkage_pct": { "type": "number", "minimum": -2.0, "maximum": 3.0 },
+    "z_shrinkage_pct": { "type": "number", "minimum": -2.0, "maximum": 3.0 },
+    "hole_xy_compensation_mm": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+    "pin_xy_compensation_mm": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+    "bottom_elephant_foot_chamfer_mm": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+  }
+}

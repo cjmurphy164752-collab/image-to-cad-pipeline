@@ -1,0 +1,71 @@
+# Example Nominal Engineering Spec (Generalized Hybrid Organic + B-Rep Part)
+# Copy this file to projects/<your_part>/SPEC.yaml and customize for any part.
+schema_version: "2.0"
+
+project:
+  name: "modular_sensor_bracket_example"
+  units: "mm"
+  domain: "hybrid_sculpture_brep"
+  description: "Lightweight generative-lattice sensor mount with exact 4-bolt base flange and dual precision alignment dowels."
+
+datums:
+  primary_plane_axis: "-Z"
+  primary_plane_value_mm: 0.000
+  flatness_max_mm: 0.020
+  bilateral_symmetry: true
+  symmetry_axis: "X"
+  max_mirror_hausdorff_mm: 0.050
+
+geometry:
+  target_height_mm: 140.0
+  max_envelope_mm: [220.0, 220.0, 220.0]
+  min_strut_wall_mm: 2.52        # >= 6 x 0.42 mm extrusion width for 0.40 mm nozzle
+  max_internal_overhang_deg: 48.0
+
+hardware:
+  mounting_plate:
+    enabled: true
+    width_mm: 76.000
+    height_mm: 76.000
+    thickness_mm: 8.000
+    corner_radius_mm: 6.000
+    z_bottom_mm: 0.000
+    bolt_pattern:
+      count: 4
+      offset_x_mm: 28.000
+      offset_y_mm: 28.000
+      thru_diameter_mm: 4.500    # M4 clearance hole
+      csk_diameter_mm: 8.800     # M4 90-deg flathead countersink
+      csk_angle_deg: 90.0
+
+  standoff_boss:
+    enabled: true
+    diameter_mm: 24.000
+    height_mm: 22.000
+    embed_mm: 8.000
+
+  precision_pins:
+    - id: "dowel_left"
+      diameter_mm: 6.000
+      length_mm: 20.000
+      embed_mm: 8.000
+      tip_chamfer_mm: 0.600
+      solid_core_required: true
+      origin_mm: [-32.0, 0.0, 95.0]
+      direction: [-0.35, 0.0, 0.9367]
+    - id: "dowel_right"
+      diameter_mm: 6.000
+      length_mm: 20.000
+      embed_mm: 8.000
+      tip_chamfer_mm: 0.600
+      solid_core_required: true
+      origin_mm: [32.0, 0.0, 95.0]
+      direction: [0.35, 0.0, 0.9367]
+
+verification:
+  require_watertight: true
+  max_connected_components: 1
+  dimension_tol_mm: 0.050
+  min_silhouette_iou: 0.90
+  min_aperture_iou: 0.80
+  min_edge_f1: 0.72
