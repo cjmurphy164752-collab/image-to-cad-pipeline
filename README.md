@@ -6,14 +6,17 @@
 
 <p align="center">
   <strong>End-to-End 2D Image-to-CAD Engineering Framework</strong><br/>
-  <em>Frontier LLM Specification · Calibrated Multi-View Clay Optics · Local 3-Engine AI-3D Ensemble · Parametric B-Rep / CSG Fusion · Zero-Trust Metrology</em>
+  <em>Frontier LLM Specification · Calibrated Multi-View Clay Optics · Local 3-Engine AI-3D Ensemble · Parametric B-Rep / CSG Fusion · Zero-Trust Metrology &amp; G-Code Pre-Flight Audit</em>
 </p>
 
 <p align="center">
+  <a href=".github/workflows/ci.yml">
+    <img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions CI" />
+  </a>
   <img src="https://img.shields.io/badge/License-MIT-00D4FF?style=for-the-badge" alt="MIT License" />
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Inference-100%25%20Local%20GPU-76B900?style=for-the-badge&logo=nvidia&logoColor=white" alt="100% Local GPU" />
-  <img src="https://img.shields.io/badge/Verification-Zero--Trust%20Metrology-2EA043?style=for-the-badge" alt="Zero-Trust Metrology" />
+  <img src="https://img.shields.io/badge/Verification-Zero--Trust%20Metrology%20%2B%20G--Code-2EA043?style=for-the-badge" alt="Zero-Trust Metrology" />
   <img src="https://img.shields.io/badge/Security-Zero--Leak%20Audited-F5A623?style=for-the-badge" alt="Zero-Leak Audited" />
 </p>
 
@@ -21,12 +24,12 @@
 
 ## Why This Pipeline Exists
 
-Naive *single-image → 3D mesh* tools produce pretty previews that **fail in physical manufacturing**: perspective warp bloats front geometry, glossy highlights turn into phantom bumps, bolt holes drift out of tolerance, and neural meshes crash CAD Booleans.
+Naive *single-image → 3D mesh* tools produce pretty previews that **fail in physical manufacturing**: perspective warp bloats front geometry, glossy highlights turn into phantom bumps, bolt holes drift out of tolerance, wafer-thin walls collapse, neural meshes crash CAD Booleans, and silent slicer fallbacks turn a certified STL into mid-air spaghetti.
 
-**`image-to-cad-pipeline`** solves this by combining **Frontier LLM engineering governance**, **calibrated multi-view clay optics**, a **local 3-engine open-weight AI-3D ensemble**, and **exact analytical B-Rep / CSG hardware fusion** gated by **independent zero-trust metrology** — generalized for **any** hardware, robotics, industrial design, or 3D-printing project.
+**`image-to-cad-pipeline`** solves this end-to-end by combining **Frontier LLM engineering governance**, **calibrated multi-view clay optics**, a **local 3-engine open-weight AI-3D ensemble**, **exact analytical B-Rep / CSG hardware fusion**, **zero-trust STL + wall-thickness metrology**, and **Stage 6 `.3mf` / G-code forensic pre-flight auditing** — orchestrated by a single resumable runner (`scripts/run_pipeline.py`) and generalized for **any** hardware, robotics, industrial design, or 3D-printing project.
 
 <p align="center">
-  <img src="assets/pipeline_overlay.jpg" alt="6-Stage Image-to-CAD Workflow Overlay" width="100%" />
+  <img src="assets/pipeline_overlay.jpg" alt="Image-to-CAD Workflow Overlay" width="100%" />
 </p>
 
 ---
@@ -35,19 +38,20 @@ Naive *single-image → 3D mesh* tools produce pretty previews that **fail in ph
 
 ```mermaid
 flowchart TD
-    S0["01 · Frontier LLM Prompting\nBrief / Sketch -> SPEC.yaml + ASME 3-2-1 Datums + FMEA"]
-    S1["02 · Multi-View Clay Optics\n4x Orthographic Clay Views + 3/4 Hero (Matte #B8B8B8 on #FFFFFF)"]
+    S0["00 · Frontier LLM & Schema Gate\nBrief / Sketch -> SPEC.yaml + printer_profile.yaml (JSON Schema)"]
+    S1["01 · Multi-View Clay Optics\n4x Orthographic Clay Views + 3/4 Hero (Matte #B8B8B8 on #FFFFFF)"]
     G1{"Gate 1: Optical Audit\nEpipolar Height Drift <= 1.5%"}
-    S2["03 · Local GPU 3-Engine AI-3D Ensemble\nPixal3D-MV (1536^3) + Hunyuan3D-2mv (384^3) + Hi3D v1.0 (1024^3)"]
-    S3["04 · Mesh Conditioning & Datum Align\nDebris Prune + Scale Lock + Datum A Seat + C1 X=0 Mirror"]
-    S4["05 · Hybrid B-Rep / CSG Fusion\nExact Mounting Plates, Countersinks, Dowels & Process Compensation"]
-    S5["06 · Zero-Trust Metrology & Visual Diff\nManifold Check + Datum Flatness + Symmetry + Silhouette/Hole IoU"]
-    G2{"All Assertions PASS?"}
-    REL["Manufacturing Release Package\nWatertight .STL + FreeCAD .FCMacro (.STEP) + Fit Gauge + Metrology Report"]
+    S2["02 · Local GPU 3-Engine AI-3D Ensemble\nPixal3D-MV (1536^3) + Hunyuan3D-2mv (384^3) + Hi3D v1.0 (1024^3)"]
+    S3["03 · Mesh Conditioning & Datum Align\nDebris Prune + Scale Lock + Datum A Seat + C1 X=0 Mirror"]
+    S4["04 · Hybrid B-Rep / CSG Fusion\nExact Mounting Plates, Countersinks, Dowels & Process Compensation"]
+    S5["05 · Zero-Trust Metrology & DfAM\nManifold + Datum Flatness + Symmetry + Ray-Cast Wall Thickness + Overhangs"]
+    S6["06 · Last-Mile DfAM & .3mf G-Code Pre-Flight Audit\nAdaptive Decimation + Slicer Overrides + SLICE_01..06 Anti-Spaghetti Gate"]
+    G2{"All Stage 5 & 6 Assertions PASS?"}
+    REL["Certified Manufacturing Release\nWatertight .STL + .FCMacro (.STEP) + Fit Gauge + engineering_report.html"]
 
     S0 --> S1 --> G1
     G1 -- "Fail: Re-align Views" --> S1
-    G1 -- "Pass" --> S2 --> S3 --> S4 --> S5 --> G2
+    G1 -- "Pass" --> S2 --> S3 --> S4 --> S5 --> S6 --> G2
     G2 -- "Fail (Max 3 Retries -> Halt)" --> S3
     G2 -- "CERTIFIED" --> REL
 ```
@@ -184,8 +188,9 @@ python scripts/stage4_hybrid_cad_fusion.py \
   --output-macro    projects/my_part/runs/v001_ensemble/hardware_exact.FCMacro
 ```
 
-### Stage 5 — Zero-Trust Metrology, Visual Diff & Physical Fit Coupon
-1. **Independent STL Metrology:**
+### Stage 5 — Zero-Trust Metrology, Ray-Cast DfAM & Visual Diff
+1. **Independent STL Metrology + Pure-NumPy Ray-Cast Wall Thickness & Overhangs:**
+   Verifies watertight manifoldness, connected components, envelope fit, Datum A flatness, bilateral Hausdorff symmetry, solid-core dowel probes, **5th-percentile Möller–Trumbore inward ray-cast wall thickness (`DFAM_01_MIN_WALL_THICKNESS`)**, and non-bed overhang percentages:
    ```bash
    python scripts/stage5_verify_metrology.py \
      --stl    projects/my_part/runs/v001_ensemble/part_final.stl \
@@ -206,6 +211,32 @@ python scripts/stage4_hybrid_cad_fusion.py \
      --output projects/my_part/runs/v001_ensemble/print_fit_gauge.stl
    ```
 
+### Stage 6 — Last-Mile DfAM Prep & `.3mf` / G-Code Pre-Flight Audit (`scripts/stage6_slice_and_audit.py`)
+Bridges the gap between a certified `.stl` and a defect-free physical print by preventing silent slicer fallbacks (e.g., Grid infill nozzle crashes, missing tree supports on overhangs, reverted layer heights, or disabled G2/G3 arcs):
+1. **Adaptive Mesh Decimation:** Automatically simplifies bloated high-poly neural meshes above `max_slicer_triangles` while preserving manifold integrity.
+2. **Universal Slicer Overrides (`slicer_process_override.json` + `DFAM_STRATEGY.json`):** Derives non-crossing infill (`gyroid`), tree supports (when overhang area/angle crosses threshold), brim width, outer wall speed, and arc fitting directly from `printer_profile.yaml` and overhang geometry.
+3. **Zero-Trust `.3mf` Forensic Gate (`SLICE_01..SLICE_06`):** Inspects the sliced `.3mf` archive's embedded configuration AND actual `plate_*.gcode` toolpaths (`; FEATURE: Support`, `; FEATURE: Brim`, `G2/G3` arcs, infill pattern, layer height) — hard-blocking print release if any check fails:
+   ```bash
+   python scripts/stage6_slice_and_audit.py \
+     --stl             projects/my_part/runs/v001_ensemble/part_final.stl \
+     --printer-profile templates/printer_profile.example.yaml \
+     --audit-3mf       projects/my_part/runs/v001_ensemble/part_sliced.3mf \
+     --out-dir         projects/my_part/runs/v001_ensemble/stage6_slicer
+   ```
+
+### Single-Command Resumable Orchestrator (`scripts/run_pipeline.py`)
+Execute **Stages 0 → 6** in one command with persistent `state.json` checkpointing (`--resume`) and a self-contained Swiss/DIN `engineering_report.html` sign-off sheet:
+
+```bash
+python scripts/run_pipeline.py \
+  --spec            templates/SPEC.example.yaml \
+  --printer-profile templates/printer_profile.example.yaml \
+  --organic-stl     projects/my_part/runs/v001_ensemble/hi3d_refined_1024.glb \
+  --run-dir         projects/my_part/runs/v001_release \
+  --generate-fit-gauge \
+  --resume
+```
+
 ---
 
 ## Engineering FMEA — Failure Modes Solved by Design
@@ -216,8 +247,10 @@ python scripts/stage4_hybrid_cad_fusion.py \
 | **Cross-View Hallucination** | Front view has 2 cutouts, side view shifts height by 10% | Gate 1 epipolar height-drift validator (`<= 1.5%`) + deterministic left→right mirroring |
 | **Silhouette IoU Gaming** | A solid blob scores `0.95` outer IoU while plugging all internal holes | `stage5_visual_diff.py` scores **Outer Silhouette IoU + Internal Aperture IoU + Edge F1** |
 | **Neural Triangle-Soup Boolean Crashes** | Raw AI meshes fail OCCT/FreeCAD Booleans on slivers & coplanar seams | `manifold3d` exact CSG union with intentional root embedment + companion `.FCMacro` B-Rep |
+| **Unprintable Thin Walls & Cantilevers** | Watertight meshes hide wafer-thin (`< 1 mm`) shells & steep unsupported ceilings | Pure-NumPy Möller–Trumbore ray-cast `DFAM_01_MIN_WALL_THICKNESS` + overhang analyzer in Stage 5 |
+| **Silent Slicer Fallbacks ("Spaghetti")** | Slicer silently reverts to Grid infill, drops Supports/Brim, or resets layer height | Stage 6 `.3mf` + G-code forensic gate (`SLICE_01..06`) blocks print release before heating the bed |
 | **Hardcoded Printer Shrinkage Hacks** | Tweaking CAD holes ruins nominal dimensions across printers/filaments | Strict split between immutable `SPEC.yaml` and `printer_profile.yaml` + `print_fit_gauge.stl` |
-| **Silent Metrology Bugs** | Broken verification script reports false `PASS` | `tests/test_metrology_fault_injection.py` injects 5 synthetic defects and asserts 100% detection |
+| **Silent Metrology Bugs** | Broken verification script reports false `PASS` | `tests/` injects 7+ synthetic CAD & `.3mf` faults on every push via GitHub Actions CI |
 
 ---
 
@@ -225,39 +258,44 @@ python scripts/stage4_hybrid_cad_fusion.py \
 
 ```text
 image-to-cad-pipeline/
+├── .github/workflows/
+│   └── ci.yml                             # Automated CI: security audit, schema checks & pytest suite
 ├── AGENTS.md                              # Universal AI agent SOP, 8 engineering laws & circuit breakers
 ├── README.md                              # Architecture guide, visual overlays & quickstart
 ├── SECURITY.md                            # Local-first privacy & zero-leak audit policy
 ├── requirements.txt                       # Isolated geometry, CSG & metrology dependencies
 ├── assets/
 │   ├── hero_banner.jpg                    # Flagship repository hero banner
-│   └── pipeline_overlay.jpg               # 6-stage visual workflow infographic
+│   └── pipeline_overlay.jpg               # Visual workflow infographic
 ├── prompts/
 │   ├── 01_frontier_llm_spec_extraction.md # Concept -> SPEC.yaml, ASME datums & FMEA prompts
 │   ├── 02_image_generation_multiview.md   # Calibrated 4-view clay optics & negative prompts
 │   └── 03_visual_audit_and_critique.md    # Hostile VLM visual diff & ensemble selection prompts
 ├── schemas/
 │   ├── spec_schema.json                   # Strict JSON Schema for SPEC.yaml
-│   └── printer_profile_schema.json        # Strict JSON Schema for printer_profile.yaml
+│   └── printer_profile_schema.json        # Strict JSON Schema for printer_profile.yaml (incl. Stage 6)
 ├── templates/
 │   ├── SPEC.example.yaml                  # Generic aerospace/robotics hybrid bracket example
-│   └── printer_profile.example.yaml       # Generic CoreXY 0.4 mm FDM compensation profile
+│   └── printer_profile.example.yaml       # Generic CoreXY 0.4 mm FDM compensation & slicer profile
 ├── workflows/
 │   ├── wf_pixal3d_mv_1536.json            # Pixal3D Multi-View (TRELLIS.2 O-Voxel 512³ -> 1536³)
 │   ├── wf_hi3d_refine.json                # Hi3D v1.0 (SPARC3D 1024³ Mesh Refiner)
 │   └── wf_hunyuan3d_2mv.json              # Hunyuan3D-2mv Turbo (4-View DiT 384³)
 ├── scripts/
+│   ├── run_pipeline.py                    # Single-command resumable Stages 0-6 orchestrator + HTML report
 │   ├── download_models.py                 # 8-stream resumable HuggingFace model downloader
 │   ├── stage1_prepare_views.py            # Alpha cleanup, RGBA premultiply & Gate 1 drift check
 │   ├── stage2_run_ensemble.py             # Local ComfyUI 3-engine orchestrator + VRAM flushing
 │   ├── stage3_condition_mesh.py           # Debris prune, scale lock, datum align & X=0 mirror
 │   ├── stage4_hybrid_cad_fusion.py        # 192-seg analytical CSG + FreeCAD .FCMacro export
-│   ├── stage5_verify_metrology.py         # Zero-trust independent STL metrology inspector
+│   ├── stage5_verify_metrology.py         # Zero-trust STL metrology + ray-cast wall/overhang DfAM
 │   ├── stage5_visual_diff.py              # Silhouette IoU, Aperture IoU & Edge F1 diff sheet
+│   ├── stage6_slice_and_audit.py          # Adaptive decimation, slicer overrides & .3mf G-code audit
 │   ├── make_fit_gauge.py                  # 12-minute physical clearance calibration coupon
 │   └── security_audit.py                  # Automated zero-leak secret & path scanner
 └── tests/
-    └── test_metrology_fault_injection.py  # Adversarial pytest suite testing the metrology inspector
+    ├── test_metrology_fault_injection.py  # Adversarial pytest suite testing Stage 5 metrology
+    └── test_stage6_and_orchestrator.py    # Thin-wall, cantilever, anti-spaghetti .3mf & orchestrator tests
 ```
 
 ---

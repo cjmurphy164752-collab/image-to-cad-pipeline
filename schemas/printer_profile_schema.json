@@ -20,6 +20,18 @@
     "z_shrinkage_pct": { "type": "number", "minimum": -2.0, "maximum": 3.0 },
     "hole_xy_compensation_mm": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
     "pin_xy_compensation_mm": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
-    "bottom_elephant_foot_chamfer_mm": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+    "bottom_elephant_foot_chamfer_mm": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "nozzle_temp_c": { "type": "number", "minimum": 150, "maximum": 350 },
+    "bed_temp_c": { "type": "number", "minimum": 0, "maximum": 140 },
+    "outer_wall_speed_mm_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 400 },
+    "infill_pattern": {
+      "type": "string",
+      "enum": ["gyroid", "crosshatch", "honeycomb", "adaptive_cubic", "3d_honeycomb", "rectilinear"]
+    },
+    "infill_density_pct": { "type": "number", "minimum": 5, "maximum": 100 },
+    "require_arc_fitting": { "type": "boolean" },
+    "max_slicer_triangles": { "type": "integer", "minimum": 10000 },
+    "support_overhang_threshold_deg": { "type": "number", "minimum": 20, "maximum": 75 },
+    "min_brim_width_mm": { "type": "number", "minimum": 0, "maximum": 25 }
   }
 }

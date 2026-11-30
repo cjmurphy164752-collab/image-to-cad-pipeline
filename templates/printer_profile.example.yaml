@@ -13,3 +13,14 @@ z_shrinkage_pct: 0.10
 hole_xy_compensation_mm: 0.12
 pin_xy_compensation_mm: -0.04
 bottom_elephant_foot_chamfer_mm: 0.40
+
+# Stage 6 DfAM & G-code pre-flight assertions (enforced by scripts/stage6_slice_and_audit.py)
+nozzle_temp_c: 245
+bed_temp_c: 75
+outer_wall_speed_mm_s: 60
+infill_pattern: "gyroid"          # Never allow self-crossing Grid infill on cantilevered parts
+infill_density_pct: 15
+require_arc_fitting: true         # Enforce G2/G3 hardware arcs for smooth curved walls
+max_slicer_triangles: 250000      # Decimate raw AI-3D meshes while holding <= 0.02 mm Hausdorff
+support_overhang_threshold_deg: 45.0
+min_brim_width_mm: 6.0
