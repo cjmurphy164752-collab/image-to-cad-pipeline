@@ -268,7 +268,7 @@ def verify_stl(stl_path: Path, spec: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     # 2. Connected components (zero floating debris)
-    n_comp = len(mf.decompose()) if mf.status() == m3d.Error.NoError else len(mesh.split(only_watertight=False))
+    n_comp = len(mf.decompose()) if mf.status() == m3d.Error.NoError else len(mesh.split(only_watertight=False, repair=False))
     max_comp = int(ver.get("max_connected_components", 1))
     record("TOPO_02_CONNECTED_COMPONENTS", n_comp <= max_comp, n_comp, f"<= {max_comp}")
 

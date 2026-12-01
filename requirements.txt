@@ -2,6 +2,7 @@
 # Keep this environment isolated from ComfyUI / PyTorch CUDA dependencies.
 numpy>=1.26.0
 scipy>=1.12.0
+networkx>=3.2
 trimesh>=4.4.0
 manifold3d>=2.5.1
 Pillow>=10.3.0
