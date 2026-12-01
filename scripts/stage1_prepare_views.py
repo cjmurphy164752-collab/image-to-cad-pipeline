@@ -4,8 +4,12 @@ Stage 1 — Multi-View Clay Conditioning & Gate 1 Epipolar Validator
 ==================================================================
 Prepares 4 orthographic clay views (front, left, back, right) + optional hero
 image for the local 3-engine AI-3D ensemble:
-  1. Extracts clean foreground alpha masks from pure-white studio backdrops
-     (or respects existing PNG transparency).
+  1. Extracts clean foreground alpha masks via:
+       - Existing PNG transparency (if already transparent), OR
+       - Local BiRefNet ONNX matting (`--bg-mode birefnet` or `auto` when a local
+         `birefnet_lite.onnx` / `birefnet_general.onnx` checkpoint is present —
+         ideal for real-world photos on cluttered backdrops), OR
+       - Border-connected pure-white studio flood-fill (`--bg-mode floodfill`).
   2. Computes normalized vertical extent & centroid alignment across views and
      hard-fails Gate 1 if cross-view height drift exceeds `--max-drift-pct`.
   3. Emits:
@@ -18,22 +22,109 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 from PIL import Image
 
+_BIREFNET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+_BIREFNET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+_ORT_SESSION_CACHE: Dict[str, Any] = {}
 
-def extract_foreground_rgba(img: Image.Image, white_thresh: int = 245) -> Image.Image:
-    """Return RGBA image with clean alpha mask derived from alpha channel or white background."""
+
+def resolve_birefnet_model(explicit_path: str = "") -> Optional[Path]:
+    """Locate a local BiRefNet ONNX checkpoint from explicit path or AI3D_MODELS_DIR."""
+    if explicit_path:
+        p = Path(explicit_path).expanduser().resolve()
+        return p if p.exists() else None
+    roots = []
+    if os.environ.get("AI3D_MODELS_DIR"):
+        roots.append(Path(os.environ["AI3D_MODELS_DIR"]).expanduser())
+    roots.append(Path("./models"))
+    for root in roots:
+        for fname in ("birefnet_lite.onnx", "birefnet_general.onnx"):
+            cand = (root / "matting" / fname).resolve()
+            if cand.exists():
+                return cand
+    return None
+
+
+def _get_birefnet_session(onnx_path: Path) -> Any:
+    key = str(onnx_path.resolve())
+    if key in _ORT_SESSION_CACHE:
+        return _ORT_SESSION_CACHE[key]
+    try:
+        import onnxruntime as ort
+    except ImportError as exc:
+        raise RuntimeError(
+            "Local BiRefNet matting requires 'onnxruntime' (or 'onnxruntime-gpu'). "
+            "Install with: pip install onnxruntime"
+        ) from exc
+
+    avail = ort.get_available_providers()
+    providers = [p for p in ("CUDAExecutionProvider", "DmlExecutionProvider", "CPUExecutionProvider") if p in avail]
+    sess = ort.InferenceSession(key, providers=providers or ["CPUExecutionProvider"])
+    _ORT_SESSION_CACHE[key] = sess
+    return sess
+
+
+def extract_foreground_birefnet(
+    img: Image.Image,
+    onnx_path: Path,
+    input_size: int = 1024,
+    session: Any = None,
+) -> Image.Image:
+    """Run local BiRefNet ONNX background matting (1024x1024 ImageNet-normalized NCHW)."""
+    rgb = img.convert("RGB")
+    orig_w, orig_h = rgb.size
+
+    resized = rgb.resize((input_size, input_size), Image.Resampling.BILINEAR)
+    arr = np.asarray(resized, dtype=np.float32) / 255.0
+    arr = (arr - _BIREFNET_MEAN) / _BIREFNET_STD
+    tensor = np.transpose(arr, (2, 0, 1))[None, ...].astype(np.float32)
+
+    sess = session if session is not None else _get_birefnet_session(onnx_path)
+    input_name = sess.get_inputs()[0].name
+    outputs = sess.run(None, {input_name: tensor})
+    pred = np.asarray(outputs[-1], dtype=np.float32).squeeze()
+
+    # Apply sigmoid if output contains raw logits outside [0, 1]
+    if float(pred.min()) < -1e-3 or float(pred.max()) > 1.001:
+        pred = 1.0 / (1.0 + np.exp(-np.clip(pred, -30.0, 30.0)))
+    mask_u8 = np.clip(np.round(pred * 255.0), 0, 255).astype(np.uint8)
+    mask_img = Image.fromarray(mask_u8, mode="L").resize((orig_w, orig_h), Image.Resampling.LANCZOS)
+
+    rgba = rgb.convert("RGBA")
+    rgba.putalpha(mask_img)
+    return rgba
+
+
+def extract_foreground_rgba(
+    img: Image.Image,
+    white_thresh: int = 245,
+    bg_mode: str = "auto",
+    bg_model: Optional[Path] = None,
+) -> Tuple[Image.Image, str]:
+    """Return (RGBA image, backend_used) derived from alpha channel, local BiRefNet ONNX, or white flood-fill."""
     rgba = img.convert("RGBA")
     arr = np.array(rgba, dtype=np.uint8)
     alpha = arr[:, :, 3]
     if np.min(alpha) < 250:
-        # Respect existing transparency
-        return rgba
+        return rgba, "existing_alpha"
+
+    if bg_mode == "birefnet":
+        if bg_model is None or not bg_model.exists():
+            raise FileNotFoundError(
+                "BiRefNet ONNX model not found. Download it first with:\n"
+                "  python scripts/download_models.py --engine matting --models-dir ./models"
+            )
+        return extract_foreground_birefnet(rgba, bg_model), f"birefnet:{bg_model.name}"
+
+    if bg_mode == "auto" and bg_model is not None and bg_model.exists():
+        return extract_foreground_birefnet(rgba, bg_model), f"birefnet:{bg_model.name}"
 
     # Matte white-background keying using border-connected flood fill (avoids punching white highlights)
     rgb = arr[:, :, :3].astype(np.int16)
@@ -65,7 +156,7 @@ def extract_foreground_rgba(img: Image.Image, white_thresh: int = 245) -> Image.
 
     out = arr.copy()
     out[:, :, 3] = np.where(bg, 0, 255).astype(np.uint8)
-    return Image.fromarray(out, mode="RGBA")
+    return Image.fromarray(out, mode="RGBA"), "white_floodfill"
 
 
 def bbox_metrics(rgba: Image.Image) -> Dict[str, float]:
@@ -129,6 +220,17 @@ def main() -> int:
     ap.add_argument("--hero", default="", help="Optional 3/4 white-bg hero view for Hi3D 1024^3 refinement.")
     ap.add_argument("--mirror-left-to-right", action="store_true", help="Synthesize right view as exact mirror of left view.")
     ap.add_argument("--white-thresh", type=int, default=245, help="RGB threshold for pure-white background keying.")
+    ap.add_argument(
+        "--bg-mode",
+        choices=["auto", "floodfill", "birefnet"],
+        default="auto",
+        help="Foreground extraction backend: 'birefnet' (local ONNX matting), 'floodfill' (pure-white studio), or 'auto'.",
+    )
+    ap.add_argument(
+        "--bg-model",
+        default="",
+        help="Optional path to local BiRefNet ONNX model (e.g., models/matting/birefnet_lite.onnx).",
+    )
     ap.add_argument("--max-drift-pct", type=float, default=1.5, help="Max allowed cross-view vertical height drift (%%).")
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
@@ -138,6 +240,8 @@ def main() -> int:
     hy3d_dir = out_dir / "hunyuan"
     pixal_dir.mkdir(parents=True, exist_ok=True)
     hy3d_dir.mkdir(parents=True, exist_ok=True)
+
+    bg_model_path = resolve_birefnet_model(args.bg_model) if args.bg_mode != "floodfill" else None
 
     raw_paths: Dict[str, Tuple[Path, bool]] = {
         "front": (Path(args.front), False),
@@ -152,11 +256,18 @@ def main() -> int:
         ap.error("Provide --right or pass --mirror-left-to-right.")
 
     metrics: Dict[str, Dict[str, float]] = {}
+    backends_used: Dict[str, str] = {}
     for name, (src_path, flip_h) in raw_paths.items():
         img = Image.open(src_path)
         if flip_h:
             img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        rgba = extract_foreground_rgba(img, white_thresh=args.white_thresh)
+        rgba, backend = extract_foreground_rgba(
+            img,
+            white_thresh=args.white_thresh,
+            bg_mode=args.bg_mode,
+            bg_model=bg_model_path,
+        )
+        backends_used[name] = backend
         metrics[name] = bbox_metrics(rgba)
 
         pixal_img = pad_and_resize(rgba, target_size=1024, fill_fraction=0.84, premultiply_black=True)
@@ -166,7 +277,13 @@ def main() -> int:
         hy3d_img.save(hy3d_dir / f"view_{name}.png")
 
     if args.hero:
-        hero_rgba = extract_foreground_rgba(Image.open(args.hero), white_thresh=args.white_thresh)
+        hero_rgba, hero_backend = extract_foreground_rgba(
+            Image.open(args.hero),
+            white_thresh=args.white_thresh,
+            bg_mode=args.bg_mode,
+            bg_model=bg_model_path,
+        )
+        backends_used["hero"] = hero_backend
         # Hi3D performs best with ~1.2x padding (~80% object fill) on pure white background
         hero_white = pad_and_resize(hero_rgba, target_size=1024, fill_fraction=0.80, premultiply_black=False)
         hero_white.save(out_dir / "hero_white.png")
@@ -180,6 +297,7 @@ def main() -> int:
     report = {
         "gate": "GATE_1_OPTICAL_CONSISTENCY",
         "status": "PASS" if passed else "FAIL",
+        "bg_matting_backends": backends_used,
         "max_height_drift_pct": round(max_drift_pct, 3),
         "threshold_pct": args.max_drift_pct,
         "views": metrics,

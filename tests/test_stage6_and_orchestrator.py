@@ -173,3 +173,53 @@ def test_orchestrator_end_to_end_and_resume(tmp_path: Path) -> None:
         resume=True,
     )
     assert resumed["overall_status"] == "CERTIFIED"
+
+
+def test_stage1_birefnet_matting_and_manifest(tmp_path: Path) -> None:
+    """Verify Stage 1 local BiRefNet ONNX matting preprocessing/postprocessing and HF manifest entries."""
+    from PIL import Image
+    import download_models as dm
+    import stage1_prepare_views as s1
+
+    # 1. Confirm BiRefNet Lite & General HuggingFace ONNX entries exist in MODEL_MANIFEST
+    matting_entries = {m["filename"]: m["url"] for m in dm.MODEL_MANIFEST if m["engine"].startswith("matting")}
+    assert "birefnet_lite.onnx" in matting_entries
+    assert "birefnet_general.onnx" in matting_entries
+    assert all(u.startswith("https://huggingface.co/onnx-community/BiRefNet") for u in matting_entries.values())
+
+    # 2. Verify BiRefNet tensor normalization, sigmoid logit conversion, and alpha mask restoration
+    class _FakeInput:
+        name = "input_image"
+
+    class _MockOrtSession:
+        def get_inputs(self):
+            return [_FakeInput()]
+
+        def run(self, _outputs, feeds):
+            tensor = feeds["input_image"]
+            assert tensor.shape == (1, 3, 256, 256)
+            assert tensor.dtype == np.float32
+            # Return raw logits: bright center square (+8.0 -> alpha~255), cluttered border (-8.0 -> alpha~0)
+            logits = np.full((1, 1, 256, 256), -8.0, dtype=np.float32)
+            logits[:, :, 64:192, 64:192] = 8.0
+            return [logits]
+
+    # Cluttered non-white background photo (wood-desk brown) with gray object in center
+    img = Image.new("RGB", (320, 240), (120, 82, 54))
+    rgba = s1.extract_foreground_birefnet(img, tmp_path / "dummy.onnx", input_size=256, session=_MockOrtSession())
+    assert rgba.mode == "RGBA"
+    assert rgba.size == (320, 240)
+    alpha = np.array(rgba)[:, :, 3]
+    assert alpha[0, 0] < 10       # cluttered corner cleanly keyed out
+    assert alpha[120, 160] > 245  # center subject preserved solidly
+
+    # 3. Verify auto mode falls back cleanly to pure-white flood-fill when no ONNX model is present
+    studio = Image.new("RGB", (128, 128), (255, 255, 255))
+    for y in range(32, 96):
+        for x in range(32, 96):
+            studio.putpixel((x, y), (184, 184, 184))
+    out_rgba, backend = s1.extract_foreground_rgba(studio, bg_mode="auto", bg_model=None)
+    assert backend == "white_floodfill"
+    assert np.array(out_rgba)[0, 0, 3] == 0
+    assert np.array(out_rgba)[64, 64, 3] == 255
+

@@ -66,24 +66,27 @@ flowchart TD
 
 ---
 
-## Local 3-Engine AI-3D Ensemble (100% Open Weights, Zero Cloud Lock-In)
+## Local AI-3D Ensemble & Background Matting Stack (100% Open Weights, Zero Cloud Lock-In)
 
-All 7 checkpoints (~20 GB total) download directly from public HuggingFace repositories with **zero API keys or tokens required**:
+All 8 default checkpoints (~20.3 GB total) download directly from public HuggingFace repositories with **zero API keys or tokens required**:
 
-| Engine | Model | Resolution | VRAM | Best Role |
+| Stage / Engine | Model | Resolution | VRAM | Best Role |
 | :--- | :--- | :--- | :--- | :--- |
+| **Stage 1 (Matting)** | **BiRefNet Lite ONNX** *(MIT, CPU/CUDA)* | `1024×1024` | ~1.0 GB | Local zero-halo background removal for real-world photos on cluttered backdrops |
 | **Engine A (Primary)** | **Pixal3D Multi-View** *(TRELLIS.2 O-Voxel)* | `512³ → 1536³` | ~14.5 GB | Sharp multi-view sculptural topology, thin ribs, crisp lattice apertures |
 | **Engine B (Refiner)** | **Hi3D v1.0** *(SPARC3D Mesh Refiner)* | `1024³` | ~9.5 GB | High-frequency geometric detail sharpening from any base mesh + hero view |
 | **Engine C (Baseline)** | **Hunyuan3D-2mv Turbo** *(4-View DiT)* | `384³` Surface Net | ~11.0 GB | Ultra-fast (~15s) 4-view topological cross-check & clean solid-shell baseline |
 
-> **Hardware Target:** Designed for a single **16–24 GB CUDA GPU** (e.g., RTX 3090 / 4090 / 5090). `scripts/stage2_run_ensemble.py` explicitly flushes GPU VRAM (`POST /free`) between engines so all three run sequentially without OOM errors.
+> **Hardware Target:** Designed for a single **16–24 GB CUDA GPU** (e.g., RTX 3090 / 4090 / 5090). `scripts/stage2_run_ensemble.py` explicitly flushes GPU VRAM (`POST /free`) between engines so all three run sequentially without OOM errors. Stage 1 BiRefNet ONNX matting runs cleanly on **either CPU or CUDA**.
 
 ### Model Checkpoints & Direct HuggingFace Links
 
-Binary `.safetensors` weights (**20.1 GB** total) are intentionally fetched from their upstream HuggingFace repositories rather than committed to Git (GitHub enforces a 100 MB per-file limit, and each upstream model retains its own license). Run [`scripts/download_models.py`](scripts/download_models.py) to fetch all 7 automatically, or download individual files directly:
+Binary `.safetensors` and `.onnx` weights are fetched from their upstream HuggingFace repositories rather than committed to Git (GitHub enforces a 100 MB per-file limit, and each upstream model retains its own license). Run [`scripts/download_models.py`](scripts/download_models.py) to fetch them automatically, or download individual files directly:
 
-| Engine | Checkpoint File | Size | ComfyUI `models/` Subfolder | Direct Source |
+| Stage / Engine | Checkpoint File | Size | `models/` Subfolder | Direct Source |
 | :--- | :--- | ---: | :--- | :--- |
+| **Stage 1** (Matting Default) | `birefnet_lite.onnx` | 224 MB | `matting/` | [HuggingFace (onnx-community/BiRefNet_lite-ONNX)](https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model.onnx) |
+| **Stage 1** (Matting HQ, opt.) | `birefnet_general.onnx` | 973 MB | `matting/` | [HuggingFace (onnx-community/BiRefNet-ONNX)](https://huggingface.co/onnx-community/BiRefNet-ONNX/resolve/main/onnx/model.onnx) |
 | **Engine A** (Pixal3D) | `pixal3d_multiview_int8_convrot.safetensors` | 5.59 GB | `diffusion_models/` | [HuggingFace (Comfy-Org/Pixal3D)](https://huggingface.co/Comfy-Org/Pixal3D/resolve/main/diffusion_models/pixal3d_multiview_int8_convrot.safetensors) |
 | **Engine A** (Pixal3D) | `dino_v3_L_naf_fp32.safetensors` | 1.22 GB | `clip_vision/` | [HuggingFace (Comfy-Org/Pixal3D)](https://huggingface.co/Comfy-Org/Pixal3D/resolve/main/clip_vision/dino_v3_L_naf_fp32.safetensors) |
 | **Engine A** (Pixal3D) | `trellis_2_shape_vae_bf16.safetensors` | 1.10 GB | `vae/` | [HuggingFace (Comfy-Org/Pixal3D)](https://huggingface.co/Comfy-Org/Pixal3D/resolve/main/vae/trellis_2_shape_vae_bf16.safetensors) |
@@ -108,6 +111,8 @@ source env_cad/bin/activate
 .\env_cad\Scripts\Activate.ps1
 
 pip install -r requirements.txt
+# Optional — enables local BiRefNet ONNX background matting in Stage 1:
+pip install onnxruntime
 ```
 
 Verify the entire verification & fault-injection test suite passes out of the box:
@@ -117,7 +122,7 @@ pytest -v
 python scripts/security_audit.py --root .
 ```
 
-### 2. Download Local AI-3D Model Weights (Optional for Pure Mechanical CAD)
+### 2. Download Local AI-3D & Matting Model Weights (Optional for Pure Mechanical CAD)
 
 Point `--models-dir` at your local ComfyUI `models/` folder (or set `AI3D_MODELS_DIR`):
 
@@ -125,8 +130,11 @@ Point `--models-dir` at your local ComfyUI `models/` folder (or set `AI3D_MODELS
 # Preview sizes & destinations without downloading:
 python scripts/download_models.py --models-dir /path/to/ComfyUI/models --dry-run
 
-# Fast 8-stream resumable download of all 7 checkpoints (~20 GB):
+# Fast 8-stream resumable download of BiRefNet Lite matting + all 3 AI-3D engines (~20.3 GB):
 python scripts/download_models.py --models-dir /path/to/ComfyUI/models --engine all
+
+# Or download ONLY the 224 MB local BiRefNet Lite matting model (or --engine matting_hq for 973 MB):
+python scripts/download_models.py --models-dir /path/to/ComfyUI/models --engine matting
 ```
 
 Required ComfyUI custom nodes for headless Stage 2 inference:
@@ -141,18 +149,20 @@ Required ComfyUI custom nodes for headless Stage 2 inference:
 1. Copy [`templates/SPEC.example.yaml`](templates/SPEC.example.yaml) to `projects/<your_part>/SPEC.yaml`.
 2. Use the copy-pasteable prompts in [`prompts/01_frontier_llm_spec_extraction.md`](prompts/01_frontier_llm_spec_extraction.md) with any frontier LLM to extract your exact ASME 3-2-1 datums, mating tolerances, material creep limits, and FMEA checklist.
 
-### Stage 1 — Multi-View Clay Image Generation & Gate 1 (`prompts/02_image_generation_multiview.md`)
-1. Generate 4 orthographic matte-gray clay views (`front`, `left`, `back`, `right`) plus a `3/4` white-background hero image following [`prompts/02_image_generation_multiview.md`](prompts/02_image_generation_multiview.md).
-2. Normalize backgrounds, emit zero-halo `1024×1024` premultiplied RGBA inputs for Pixal3D-MV, and run Gate 1 epipolar height-drift validation:
+### Stage 1 — Multi-View Clay Conditioning, Local BiRefNet Matting & Gate 1 (`prompts/02_image_generation_multiview.md`)
+1. Generate 4 orthographic matte-gray clay views (`front`, `left`, `back`, `right`) plus a `3/4` hero image (or capture real-world photos — `--bg-mode birefnet` strips cluttered backgrounds locally via BiRefNet ONNX).
+2. Extract clean foreground masks, emit zero-halo `1024×1024` premultiplied RGBA inputs for Pixal3D-MV, and run Gate 1 epipolar height-drift validation:
 
 ```bash
 python scripts/stage1_prepare_views.py \
-  --front  projects/my_part/raw/front.png \
-  --left   projects/my_part/raw/left.png \
-  --back   projects/my_part/raw/back.png \
+  --front    projects/my_part/raw/front.png \
+  --left     projects/my_part/raw/left.png \
+  --back     projects/my_part/raw/back.png \
   --mirror-left-to-right \
-  --hero   projects/my_part/raw/hero.png \
-  --out-dir projects/my_part/views_prepared
+  --hero     projects/my_part/raw/hero.png \
+  --bg-mode  auto \
+  --bg-model /path/to/ComfyUI/models/matting/birefnet_lite.onnx \
+  --out-dir  projects/my_part/views_prepared
 ```
 
 ### Stage 2 — Run Local 3-Engine AI-3D Ensemble (`scripts/stage2_run_ensemble.py`)

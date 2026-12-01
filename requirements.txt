@@ -11,6 +11,6 @@ jsonschema>=4.22.0
 matplotlib>=3.8.0
 pytest>=8.2.0
 
-# Optional: automatic background removal in stage1_prepare_views.py
-# rembg>=2.0.56
+# Optional: local BiRefNet ONNX background matting in stage1_prepare_views.py (CPU or CUDA)
 # onnxruntime>=1.18.0
+# onnxruntime-gpu>=1.18.0

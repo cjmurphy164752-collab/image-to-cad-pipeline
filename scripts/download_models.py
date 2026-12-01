@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Fast 8-Stream In-Order Resumable Downloader for the Local 3-Engine AI-3D Stack
-==============================================================================
-Downloads all 7 public open-weight safetensors checkpoints (~20 GB total) for:
+Fast 8-Stream In-Order Resumable Downloader for the Local AI-3D & Matting Stack
+===============================================================================
+Downloads public open-weight checkpoints from HuggingFace (no HF token needed):
+  - Stage 1 Matting: BiRefNet Lite ONNX (224 MB) / BiRefNet General ONNX (973 MB)
   - Engine A: Pixal3D Multi-View (TRELLIS.2 O-Voxel 512^3 + 1536^3)
   - Engine B: Hi3D v1.0 (SPARC3D 1024^3 Mesh Refiner)
   - Engine C: Hunyuan3D-2mv Turbo (4-View DiT + ShapeVAE 384^3)
@@ -23,6 +24,19 @@ from pathlib import Path
 from typing import Dict, List
 
 MODEL_MANIFEST: List[Dict[str, str]] = [
+    # Stage 1 — Local Background Matting (MIT-licensed BiRefNet ONNX, CPU or CUDA)
+    {
+        "engine": "matting",
+        "subdir": "matting",
+        "filename": "birefnet_lite.onnx",
+        "url": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model.onnx",
+    },
+    {
+        "engine": "matting_hq",
+        "subdir": "matting",
+        "filename": "birefnet_general.onnx",
+        "url": "https://huggingface.co/onnx-community/BiRefNet-ONNX/resolve/main/onnx/model.onnx",
+    },
     # Engine A — Pixal3D Multi-View (TRELLIS.2 O-Voxel)
     {
         "engine": "pixal3d",
@@ -184,9 +198,9 @@ def main() -> int:
     )
     ap.add_argument(
         "--engine",
-        choices=["all", "pixal3d", "hi3d", "hunyuan"],
+        choices=["all", "matting", "matting_hq", "pixal3d", "hi3d", "hunyuan"],
         default="all",
-        help="Select which local AI-3D engine weights to download.",
+        help="Select which local model weights to download ('all' fetches 3 AI-3D engines + BiRefNet Lite matting).",
     )
     ap.add_argument("--workers", type=int, default=8, help="Concurrent HTTP range workers.")
     ap.add_argument("--chunk-mb", type=int, default=16, help="Chunk size in MiB.")
@@ -194,8 +208,11 @@ def main() -> int:
     args = ap.parse_args()
 
     models_root = Path(args.models_dir).resolve()
-    items = [m for m in MODEL_MANIFEST if args.engine == "all" or m["engine"] == args.engine]
-    print(f"Target ComfyUI models directory: {models_root} ({len(items)} checkpoints)")
+    if args.engine == "all":
+        items = [m for m in MODEL_MANIFEST if m["engine"] != "matting_hq"]
+    else:
+        items = [m for m in MODEL_MANIFEST if m["engine"] == args.engine]
+    print(f"Target models directory: {models_root} ({len(items)} checkpoints)")
 
     for item in items:
         dest = models_root / item["subdir"] / item["filename"]
